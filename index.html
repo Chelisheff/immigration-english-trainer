@@ -1,0 +1,1774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>WordSwipe</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: #0a0a14;
+  color: #e8e8f0;
+  min-height: 100vh;
+  max-width: 480px;
+  margin: 0 auto;
+  overflow-x: hidden;
+}
+
+.nav {
+  display: flex;
+  justify-content: space-around;
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
+  background: #14141f;
+  border-top: 1px solid #2a2a3e;
+  padding: 8px 0 20px;
+  z-index: 100;
+}
+
+.nav-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  background: none;
+  border: none;
+  color: #555;
+  cursor: pointer;
+  padding: 5px 6px;
+  border-radius: 10px;
+  transition: color 0.2s;
+  font-size: 10px;
+}
+.nav-btn.active { color: #8b7ff5; }
+.nav-btn svg { width: 20px; height: 20px; }
+
+/* EXAM */
+.etabs { display: flex; gap: 8px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 2px; }
+.etab {
+  flex-shrink: 0; padding: 8px 16px; border-radius: 20px;
+  font-size: 13px; font-weight: 500; cursor: pointer;
+  background: #14141f; border: 1px solid #2a2a3e; color: #666;
+  transition: all 0.2s; -webkit-tap-highlight-color: transparent;
+}
+.etab.active { background: #8b7ff5; border-color: #8b7ff5; color: #fff; }
+
+.quiz-card {
+  background: #14141f; border: 1px solid #2a2a3e; border-radius: 20px; padding: 22px;
+}
+.quiz-meta { font-size: 11px; color: #444; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 14px; }
+.quiz-q { font-size: 16px; color: #e8e8f0; line-height: 1.6; font-weight: 500; margin-bottom: 20px; }
+.quiz-opts { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+.quiz-opt {
+  padding: 13px 16px; border-radius: 13px; border: 1px solid #2a2a3e;
+  background: #1a1a2a; color: #ccc; font-size: 14px; text-align: left;
+  cursor: pointer; line-height: 1.5; transition: border-color 0.15s, background 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.quiz-opt:hover { border-color: #8b7ff5; }
+.quiz-opt.correct { background: rgba(76,186,138,0.15); border-color: #4cba8a; color: #4cba8a; }
+.quiz-opt.wrong { background: rgba(240,84,84,0.12); border-color: #f05454; color: #f05454; }
+.quiz-opt.disabled { cursor: default; pointer-events: none; }
+.quiz-explanation {
+  background: #1a1a2a; border-left: 3px solid #8b7ff5;
+  padding: 14px; border-radius: 0 12px 12px 0;
+  font-size: 13px; line-height: 1.65; color: #aaa; margin-bottom: 14px;
+}
+.quiz-explanation strong { color: #e0e0e0; display: block; margin-bottom: 6px; }
+.quiz-explanation em { color: #777; font-style: normal; display: block; margin-top: 8px; font-size: 12px; }
+.quiz-score {
+  text-align: center; padding: 40px 10px;
+}
+.score-circle {
+  width: 100px; height: 100px; border-radius: 50%;
+  border: 4px solid #8b7ff5; display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 20px; flex-direction: column;
+}
+.score-n { font-size: 28px; font-weight: 800; color: #8b7ff5; }
+.score-d { font-size: 13px; color: #555; }
+
+.case-facts {
+  background: #1a1a2a; border-radius: 14px; padding: 16px;
+  font-size: 14px; color: #bbb; line-height: 1.7; margin-bottom: 18px;
+}
+.case-facts strong { color: #8b7ff5; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; display: block; margin-bottom: 8px; }
+
+.tpl-card {
+  background: #14141f; border: 1px solid #2a2a3e; border-radius: 18px; padding: 20px; margin-bottom: 14px;
+}
+.tpl-title { font-size: 14px; font-weight: 700; color: #fff; margin-bottom: 6px; }
+.tpl-when { font-size: 12px; color: #8b7ff5; margin-bottom: 14px; }
+.tpl-text {
+  background: #1a1a2a; border-radius: 12px; padding: 14px;
+  font-size: 13px; color: #ccc; line-height: 1.8; margin-bottom: 12px;
+  font-family: Georgia, serif; border-left: 3px solid #2a2a3e;
+}
+.tpl-note { font-size: 12px; color: #555; line-height: 1.6; }
+
+.spk-card {
+  background: #14141f; border: 1px solid #2a2a3e; border-radius: 18px; padding: 18px 18px 16px; margin-bottom: 12px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.spk-en { font-size: 16px; color: #e8e8f0; font-weight: 500; line-height: 1.5; }
+.spk-ru { font-size: 13px; color: #555; line-height: 1.5; }
+.spk-row { display: flex; align-items: center; gap: 10px; }
+.spk-play {
+  background: linear-gradient(135deg, #8b7ff5, #5b4fd8); border: none;
+  border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; flex-shrink: 0; font-size: 16px;
+  -webkit-tap-highlight-color: transparent;
+}
+.spk-tag { font-size: 11px; color: #444; background: #1a1a2a; padding: 3px 10px; border-radius: 10px; }
+
+.screen { display: none; padding: 24px 20px 110px; min-height: 100vh; }
+.screen.active { display: block; }
+
+/* HOME */
+.greeting { font-size: 28px; font-weight: 700; color: #fff; margin-bottom: 2px; }
+.sub { font-size: 14px; color: #555; margin-bottom: 24px; }
+
+.progress-card {
+  background: linear-gradient(135deg, #7b6ff0 0%, #4d42c4 100%);
+  border-radius: 20px;
+  padding: 22px;
+  margin-bottom: 18px;
+}
+.progress-card h3 { font-size: 13px; opacity: 0.75; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+.progress-nums { font-size: 40px; font-weight: 800; line-height: 1; }
+.progress-nums span { font-size: 20px; opacity: 0.6; font-weight: 400; }
+.pbar { background: rgba(255,255,255,0.2); border-radius: 8px; height: 5px; margin-top: 14px; overflow: hidden; }
+.pfill { background: rgba(255,255,255,0.9); border-radius: 8px; height: 100%; transition: width 0.5s; }
+
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }
+
+.action-card {
+  background: #14141f;
+  border: 1px solid #2a2a3e;
+  border-radius: 18px;
+  padding: 18px 16px;
+  cursor: pointer;
+  transition: transform 0.15s, border-color 0.2s;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+.action-card:active { transform: scale(0.96); border-color: #7b6ff0; }
+.action-icon { font-size: 26px; margin-bottom: 10px; }
+.action-title { font-size: 14px; font-weight: 600; color: #fff; }
+.action-desc { font-size: 12px; color: #555; margin-top: 3px; }
+
+.recent-block {
+  background: #14141f;
+  border: 1px solid #2a2a3e;
+  border-radius: 18px;
+  padding: 18px;
+}
+.block-title { font-size: 12px; color: #555; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 14px; }
+
+.word-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #1a1a2a; }
+.word-row:last-child { border-bottom: none; }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.dot.known { background: #4cba8a; }
+.dot.learning { background: #f0a84e; }
+.dot.new { background: #333; border: 1px solid #444; }
+.row-phrase { font-size: 13px; color: #ccc; flex: 1; }
+.row-status { font-size: 13px; }
+
+/* STUDY */
+.study-hdr { margin-bottom: 20px; }
+.study-hdr h2 { font-size: 22px; font-weight: 700; color: #fff; }
+.study-sub { font-size: 13px; color: #555; margin-top: 3px; }
+
+.card-wrap {
+  position: relative;
+  height: 400px;
+  margin-bottom: 18px;
+}
+
+.flashcard {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  background: #14141f;
+  border: 1px solid #2a2a3e;
+  border-radius: 24px;
+  padding: 30px 26px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  will-change: transform;
+  touch-action: none;
+}
+.flashcard.animating { transition: transform 0.3s ease, opacity 0.3s ease; }
+
+.lbl {
+  position: absolute;
+  top: 22px;
+  font-size: 18px;
+  font-weight: 800;
+  padding: 4px 12px;
+  border-radius: 8px;
+  opacity: 0;
+  pointer-events: none;
+}
+.lbl-know { left: 22px; color: #4cba8a; border: 2px solid #4cba8a; }
+.lbl-skip { right: 22px; color: #f05454; border: 2px solid #f05454; }
+
+.card-phase { font-size: 11px; color: #444; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 14px; }
+.card-phrase { font-size: 26px; font-weight: 700; color: #fff; line-height: 1.3; margin-bottom: 10px; }
+.card-hint { font-size: 13px; color: #444; margin-top: 24px; }
+
+.card-translation { font-size: 19px; color: #a090ff; font-style: italic; margin-bottom: 18px; line-height: 1.4; }
+.card-example {
+  font-size: 14px; color: #aaa; line-height: 1.65;
+  background: #1a1a2a; padding: 14px; border-radius: 12px; margin-bottom: 10px;
+}
+.card-example-ru { font-size: 13px; color: #555; line-height: 1.5; padding: 0 2px; }
+
+.speak-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: #1a1a2a; border: 1px solid #2a2a3e; border-radius: 20px;
+  padding: 6px 14px; color: #777; font-size: 12px; cursor: pointer;
+  margin-bottom: 14px; transition: color 0.2s, border-color 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.speak-btn:active { color: #8b7ff5; border-color: #8b7ff5; }
+
+.swipe-hint-row { display: flex; justify-content: space-between; padding: 0 4px; margin-bottom: 14px; }
+.hint-l { font-size: 13px; color: #f05454; }
+.hint-r { font-size: 13px; color: #4cba8a; }
+
+.btn-row { display: flex; gap: 14px; }
+.swipe-action-btn {
+  flex: 1; padding: 14px; border-radius: 16px; border: none;
+  font-size: 15px; font-weight: 600; cursor: pointer;
+  transition: transform 0.1s;
+  -webkit-tap-highlight-color: transparent;
+}
+.swipe-action-btn:active { transform: scale(0.95); }
+.btn-nope { background: rgba(240,84,84,0.12); color: #f05454; border: 1px solid rgba(240,84,84,0.25); }
+.btn-know { background: rgba(76,186,138,0.12); color: #4cba8a; border: 1px solid rgba(76,186,138,0.25); }
+
+/* SESSION COMPLETE */
+.done-wrap { text-align: center; padding: 40px 10px; }
+.done-icon { font-size: 56px; margin-bottom: 16px; }
+.done-title { font-size: 24px; font-weight: 700; color: #fff; margin-bottom: 8px; }
+.done-sub { font-size: 15px; color: #666; margin-bottom: 28px; line-height: 1.5; }
+.done-stats { display: flex; gap: 14px; justify-content: center; margin-bottom: 28px; }
+.sbox { background: #14141f; border: 1px solid #2a2a3e; border-radius: 16px; padding: 16px 22px; text-align: center; }
+.snum { font-size: 30px; font-weight: 700; color: #8b7ff5; }
+.slabel { font-size: 12px; color: #555; margin-top: 4px; }
+
+.btn-primary {
+  background: linear-gradient(135deg, #8b7ff5, #5b4fd8);
+  color: #fff; border: none; padding: 15px 28px;
+  border-radius: 16px; font-size: 16px; font-weight: 600;
+  cursor: pointer; width: 100%; margin-bottom: 12px;
+  transition: transform 0.1s; -webkit-tap-highlight-color: transparent;
+}
+.btn-primary:active { transform: scale(0.97); }
+.btn-ghost {
+  background: none; border: 1px solid #2a2a3e; color: #666;
+  padding: 13px 28px; border-radius: 16px; font-size: 14px;
+  cursor: pointer; width: 100%; transition: border-color 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-ghost:active { border-color: #8b7ff5; color: #8b7ff5; }
+
+/* SENTENCES */
+.sec-hdr { margin-bottom: 22px; }
+.sec-hdr h2 { font-size: 22px; font-weight: 700; color: #fff; }
+.sec-hdr p { font-size: 13px; color: #555; margin-top: 4px; }
+
+.sent-card {
+  background: #14141f; border: 1px solid #2a2a3e;
+  border-radius: 20px; padding: 22px; margin-bottom: 14px;
+}
+.sent-num { font-size: 11px; color: #444; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+.sent-kw { font-size: 13px; color: #8b7ff5; font-weight: 600; margin-bottom: 12px; }
+.sent-en { font-size: 16px; color: #e0e0e0; line-height: 1.65; font-weight: 500; margin-bottom: 14px; }
+.toggle-ru {
+  font-size: 13px; color: #8b7ff5; cursor: pointer;
+  background: none; border: 1px solid #2a2a3e;
+  padding: 7px 14px; border-radius: 20px;
+  transition: border-color 0.2s; display: inline-flex; align-items: center; gap: 6px;
+  -webkit-tap-highlight-color: transparent;
+}
+.toggle-ru:active { border-color: #8b7ff5; }
+.sent-ru { font-size: 14px; color: #666; margin-top: 12px; line-height: 1.6; padding: 10px 12px; background: #1a1a2a; border-radius: 10px; display: none; }
+.sent-ru.on { display: block; }
+
+/* STATS */
+.stats-hdr { margin-bottom: 22px; }
+.stats-hdr h2 { font-size: 22px; font-weight: 700; color: #fff; }
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+.stat-card { background: #14141f; border: 1px solid #2a2a3e; border-radius: 16px; padding: 18px 16px; }
+.stat-n { font-size: 34px; font-weight: 800; }
+.stat-l { font-size: 12px; color: #555; margin-top: 5px; }
+.c-purple .stat-n { color: #8b7ff5; }
+.c-green .stat-n { color: #4cba8a; }
+.c-orange .stat-n { color: #f0a84e; }
+.c-red .stat-n { color: #f05454; }
+
+.wlist-title { font-size: 12px; color: #555; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 14px; }
+.wentry { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid #1a1a2a; }
+.wentry:last-child { border-bottom: none; }
+.wdot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
+.wdot.known { background: #4cba8a; }
+.wdot.learning { background: #f0a84e; }
+.wdot.new { background: #252535; border: 1px solid #3a3a4a; }
+.wp { font-size: 15px; color: #e0e0e0; font-weight: 500; }
+.wt { font-size: 13px; color: #555; margin-top: 2px; }
+
+/* ADD */
+.add-hdr { margin-bottom: 22px; }
+.add-hdr h2 { font-size: 22px; font-weight: 700; color: #fff; }
+.add-hdr p { font-size: 13px; color: #555; margin-top: 4px; line-height: 1.6; }
+
+.field { margin-bottom: 14px; }
+.flabel { font-size: 13px; color: #666; margin-bottom: 6px; display: block; }
+input[type=text], textarea {
+  width: 100%; background: #14141f; border: 1px solid #2a2a3e;
+  border-radius: 13px; padding: 13px 16px; color: #e0e0e0;
+  font-size: 15px; outline: none; font-family: inherit;
+  transition: border-color 0.2s;
+}
+input[type=text]:focus, textarea:focus { border-color: #8b7ff5; }
+textarea { resize: none; height: 78px; }
+
+.sep { display: flex; align-items: center; gap: 12px; margin: 20px 0; }
+.sep-line { flex: 1; height: 1px; background: #2a2a3e; }
+.sep-txt { font-size: 12px; color: #444; white-space: nowrap; }
+
+.code-hint {
+  font-size: 12px; color: #555; line-height: 1.8;
+  background: #14141f; border: 1px solid #2a2a3e;
+  border-radius: 12px; padding: 14px; margin-bottom: 12px;
+  font-family: monospace;
+}
+
+/* EMPTY & TOAST */
+.empty { text-align: center; padding: 60px 20px; }
+.empty-icon { font-size: 48px; margin-bottom: 16px; }
+.empty-title { font-size: 18px; font-weight: 600; color: #fff; margin-bottom: 8px; }
+.empty-desc { font-size: 14px; color: #555; line-height: 1.6; }
+
+#toast {
+  position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%) translateY(16px);
+  background: #2a2a3e; color: #e0e0e0; padding: 10px 20px; border-radius: 22px;
+  font-size: 14px; opacity: 0; transition: opacity 0.25s, transform 0.25s;
+  z-index: 999; white-space: nowrap; pointer-events: none;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<div id="screen-home" class="screen active"><div id="home-content"></div></div>
+<div id="screen-study" class="screen"><div id="study-content"></div></div>
+<div id="screen-sentences" class="screen"><div id="sent-content"></div></div>
+<div id="screen-stats" class="screen"><div id="stats-content"></div></div>
+<div id="screen-add" class="screen"><div id="add-content"></div></div>
+<div id="screen-exam" class="screen"><div id="exam-content"></div></div>
+
+<nav class="nav">
+  <button class="nav-btn active" id="nav-home" onclick="go('home')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    Главная
+  </button>
+  <button class="nav-btn" id="nav-study" onclick="go('study')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+    Карточки
+  </button>
+  <button class="nav-btn" id="nav-sentences" onclick="go('sentences')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+    Примеры
+  </button>
+  <button class="nav-btn" id="nav-exam" onclick="go('exam')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+    Экзамен
+  </button>
+  <button class="nav-btn" id="nav-stats" onclick="go('stats')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    Прогресс
+  </button>
+  <button class="nav-btn" id="nav-add" onclick="go('add')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+    Добавить
+  </button>
+</nav>
+
+<script>
+// =========== VOCABULARY ===========
+const SEED = [
+  { id:1,  phrase:"it became obvious",
+    translation:"это стало очевидным",
+    ex_en:"It became obvious that he could not return home safely.",
+    ex_ru:"Стало очевидным, что он не может безопасно вернуться домой." },
+  { id:2,  phrase:"law enforcement had received an order",
+    translation:"правоохранительные органы получили приказ",
+    ex_en:"Law enforcement had received an order to detain all activists in the region.",
+    ex_ru:"Правоохранительные органы получили приказ задержать всех активистов в регионе." },
+  { id:3,  phrase:"absence of any legal guarantees",
+    translation:"отсутствие каких-либо правовых гарантий",
+    ex_en:"The absence of any legal guarantees made it impossible for him to return safely.",
+    ex_ru:"Отсутствие каких-либо правовых гарантий сделало его безопасное возвращение невозможным." },
+  { id:4,  phrase:"sincerely wanted",
+    translation:"искренне хотел",
+    ex_en:"He sincerely wanted to resolve the matter without involving the authorities.",
+    ex_ru:"Он искренне хотел урегулировать вопрос, не привлекая властей." },
+  { id:5,  phrase:"based on the circumstances described above",
+    translation:"исходя из изложенных выше обстоятельств",
+    ex_en:"Based on the circumstances described above, he had no choice but to flee.",
+    ex_ru:"Исходя из изложенных выше обстоятельств, у него не было иного выбора, кроме как бежать." },
+  { id:6,  phrase:"despite",
+    translation:"несмотря на",
+    ex_en:"Despite the risks, he continued to speak openly about what had happened.",
+    ex_ru:"Несмотря на риски, он продолжал открыто говорить о том, что произошло." },
+  { id:7,  phrase:"rather",
+    translation:"скорее; довольно",
+    ex_en:"The interrogation was rather aggressive and lasted several hours.",
+    ex_ru:"Допрос был довольно агрессивным и длился несколько часов." },
+  { id:8,  phrase:"significant",
+    translation:"значительный",
+    ex_en:"He faced significant pressure from local authorities after the incident.",
+    ex_ru:"После инцидента он столкнулся со значительным давлением со стороны местных властей." },
+  { id:9,  phrase:"beyond a vague idea",
+    translation:"за пределами смутного представления",
+    ex_en:"He had no plan beyond a vague idea of reaching the border.",
+    ex_ru:"У него не было плана, кроме смутного представления о том, как добраться до границы." },
+  { id:10, phrase:"justify",
+    translation:"оправдывать",
+    ex_en:"There was nothing that could justify the treatment he had received.",
+    ex_ru:"Не было ничего, что могло бы оправдать обращение, которому он подвергся." },
+  { id:11, phrase:"obviously",
+    translation:"очевидно",
+    ex_en:"Obviously, returning to the country was not a safe option for him.",
+    ex_ru:"Очевидно, возвращение в страну не было для него безопасным вариантом." },
+
+  // === US IMMIGRATION LAW ===
+  { id:12, phrase:"well-founded fear of persecution",
+    translation:"обоснованный страх преследования",
+    ex_en:"He demonstrated a well-founded fear of persecution based on his political activities.",
+    ex_ru:"Он продемонстрировал обоснованный страх преследования в связи со своей политической деятельностью." },
+  { id:13, phrase:"credible fear",
+    translation:"достоверный страх",
+    ex_en:"The asylum officer found that he had a credible fear of returning to his country.",
+    ex_ru:"Офицер по убежищу установил, что у него есть достоверный страх возвращения в свою страну." },
+  { id:14, phrase:"particular social group",
+    translation:"определённая социальная группа",
+    ex_en:"His attorney argued that he was a member of a particular social group targeted by the government.",
+    ex_ru:"Его адвокат утверждал, что он является членом определённой социальной группы, преследуемой правительством." },
+  { id:15, phrase:"withholding of removal",
+    translation:"приостановление высылки",
+    ex_en:"Even after asylum was denied, he applied for withholding of removal as an alternative form of relief.",
+    ex_ru:"Даже после отказа в убежище он подал заявление на приостановление высылки как альтернативную форму защиты." },
+  { id:16, phrase:"past persecution",
+    translation:"преследование в прошлом",
+    ex_en:"Evidence of past persecution creates a rebuttable presumption of future persecution.",
+    ex_ru:"Доказательства преследования в прошлом создают опровержимую презумпцию будущего преследования." },
+  { id:17, phrase:"burden of proof",
+    translation:"бремя доказывания",
+    ex_en:"In asylum cases, the burden of proof rests on the applicant to establish eligibility.",
+    ex_ru:"В делах об убежище бремя доказывания лежит на заявителе, который должен подтвердить своё право на защиту." },
+  { id:18, phrase:"country conditions",
+    translation:"условия в стране",
+    ex_en:"The attorney submitted State Department reports as evidence of deteriorating country conditions.",
+    ex_ru:"Адвокат представил доклады Государственного департамента как доказательство ухудшения условий в стране." },
+  { id:19, phrase:"corroborating evidence",
+    translation:"подтверждающие доказательства",
+    ex_en:"The judge asked why the applicant had not submitted corroborating evidence to support his claim.",
+    ex_ru:"Судья спросил, почему заявитель не представил подтверждающие доказательства в поддержку своего заявления." },
+  { id:20, phrase:"removal proceedings",
+    translation:"процедура высылки",
+    ex_en:"He was placed in removal proceedings after his visa expired.",
+    ex_ru:"Он был помещён в процедуру высылки после истечения срока действия его визы." },
+  { id:21, phrase:"notice to appear",
+    translation:"уведомление о явке в суд",
+    ex_en:"The notice to appear listed the charges against him and the date of his first hearing.",
+    ex_ru:"Уведомление о явке в суд содержало предъявленные ему обвинения и дату первого слушания." },
+  { id:22, phrase:"immigration judge",
+    translation:"судья по иммиграционным делам",
+    ex_en:"The immigration judge reviewed all submitted evidence before issuing a decision.",
+    ex_ru:"Судья по иммиграционным делам изучил все представленные доказательства перед вынесением решения." },
+  { id:23, phrase:"order of removal",
+    translation:"приказ о высылке",
+    ex_en:"After the appeal was denied, a final order of removal was entered against him.",
+    ex_ru:"После отклонения апелляции в отношении него был вынесен окончательный приказ о высылке." },
+  { id:24, phrase:"motion to reopen",
+    translation:"ходатайство о возобновлении дела",
+    ex_en:"His attorney filed a motion to reopen the case based on new evidence.",
+    ex_ru:"Его адвокат подал ходатайство о возобновлении дела на основании новых доказательств." },
+  { id:25, phrase:"adverse credibility finding",
+    translation:"вывод об отсутствии достоверности показаний",
+    ex_en:"The adverse credibility finding was based on inconsistencies between his written statement and oral testimony.",
+    ex_ru:"Вывод об отсутствии достоверности показаний был основан на противоречиях между его письменным заявлением и устными показаниями." },
+  { id:26, phrase:"on account of",
+    translation:"по причине, на основании",
+    ex_en:"To qualify for asylum, the harm must be on account of a protected ground.",
+    ex_ru:"Для получения убежища вред должен быть причинён по причине защищаемого основания." },
+  { id:27, phrase:"political opinion",
+    translation:"политические взгляды",
+    ex_en:"He was persecuted on account of his political opinion, not for any criminal activity.",
+    ex_ru:"Он подвергался преследованиям из-за своих политических взглядов, а не за какую-либо преступную деятельность." },
+  { id:28, phrase:"imputed political opinion",
+    translation:"приписываемые политические взгляды",
+    ex_en:"Even though he was not politically active, the authorities attributed an imputed political opinion to him.",
+    ex_ru:"Несмотря на то что он не был политически активен, власти приписали ему определённые политические взгляды." },
+  { id:29, phrase:"non-refoulement",
+    translation:"принцип невысылки",
+    ex_en:"The principle of non-refoulement prohibits returning a person to a country where they face serious harm.",
+    ex_ru:"Принцип невысылки запрещает возвращать человека в страну, где ему грозит серьёзный вред." },
+  { id:30, phrase:"unable or unwilling to protect",
+    translation:"не может или не желает защитить",
+    ex_en:"He showed that the government was unable or unwilling to protect him from the persecutors.",
+    ex_ru:"Он доказал, что правительство не могло или не желало защитить его от преследователей." },
+  { id:31, phrase:"internal relocation",
+    translation:"внутреннее переселение",
+    ex_en:"The government argued that internal relocation to another city was a reasonable option for him.",
+    ex_ru:"Правительство утверждало, что внутреннее переселение в другой город было для него разумным вариантом." },
+  { id:32, phrase:"one-year filing deadline",
+    translation:"годичный срок подачи заявления",
+    ex_en:"He missed the one-year filing deadline and had to prove extraordinary circumstances to excuse the delay.",
+    ex_ru:"Он пропустил годичный срок подачи заявления и должен был доказать наличие исключительных обстоятельств для оправдания задержки." },
+  { id:33, phrase:"extraordinary circumstances",
+    translation:"исключительные обстоятельства",
+    ex_en:"A serious illness may constitute extraordinary circumstances excusing a late asylum filing.",
+    ex_ru:"Тяжёлая болезнь может являться исключительными обстоятельствами, оправдывающими позднюю подачу заявления об убежище." },
+  { id:34, phrase:"changed country conditions",
+    translation:"изменившиеся условия в стране",
+    ex_en:"Changed country conditions may allow for a late asylum application to be accepted.",
+    ex_ru:"Изменившиеся условия в стране могут позволить принять заявление об убежище, поданное с опозданием." },
+  { id:35, phrase:"grant of asylum",
+    translation:"предоставление убежища",
+    ex_en:"The grant of asylum allowed him to remain in the United States and apply for a green card after one year.",
+    ex_ru:"Предоставление убежища позволило ему остаться в США и подать заявку на грин-карту через год." },
+  { id:36, phrase:"denial of asylum",
+    translation:"отказ в предоставлении убежища",
+    ex_en:"Following the denial of asylum, he had thirty days to file an appeal with the Board of Immigration Appeals.",
+    ex_ru:"После отказа в предоставлении убежища у него было тридцать дней для подачи апелляции в Апелляционный совет по иммиграционным вопросам." },
+  { id:37, phrase:"Board of Immigration Appeals",
+    translation:"Апелляционный совет по иммиграционным вопросам",
+    ex_en:"The Board of Immigration Appeals upheld the immigration judge's decision to deny his application.",
+    ex_ru:"Апелляционный совет по иммиграционным вопросам поддержал решение судьи по иммиграционным делам об отказе в удовлетворении его заявления." },
+  { id:38, phrase:"declaration",
+    translation:"письменное заявление, декларация",
+    ex_en:"He submitted a detailed declaration describing the events that led him to flee his country.",
+    ex_ru:"Он представил подробное письменное заявление, описывающее события, которые вынудили его покинуть страну." },
+  { id:39, phrase:"affidavit",
+    translation:"аффидевит (письменные показания под присягой)",
+    ex_en:"His colleague submitted an affidavit confirming the threats he had received.",
+    ex_ru:"Его коллега представил аффидевит, подтверждающий угрозы, которые он получал." },
+  { id:40, phrase:"submitted into evidence",
+    translation:"представлено в качестве доказательства",
+    ex_en:"All documents were submitted into evidence before the start of the individual hearing.",
+    ex_ru:"Все документы были представлены в качестве доказательства до начала индивидуального слушания." },
+  { id:41, phrase:"totality of the circumstances",
+    translation:"совокупность обстоятельств",
+    ex_en:"The judge evaluated the totality of the circumstances before making a credibility determination.",
+    ex_ru:"Судья оценил совокупность обстоятельств перед вынесением заключения о достоверности показаний." },
+  { id:42, phrase:"inconsistencies in testimony",
+    translation:"противоречия в показаниях",
+    ex_en:"The officer identified several inconsistencies in testimony between the interview and the written statement.",
+    ex_ru:"Офицер выявил несколько противоречий в показаниях между интервью и письменным заявлением." },
+  { id:43, phrase:"plausible",
+    translation:"правдоподобный, убедительный",
+    ex_en:"The applicant's account of events was plausible and consistent with known country conditions.",
+    ex_ru:"Описание событий заявителем было правдоподобным и соответствовало известным условиям в стране." },
+  { id:44, phrase:"due process",
+    translation:"надлежащая правовая процедура",
+    ex_en:"He argued that his due process rights were violated when he was not given adequate time to prepare.",
+    ex_ru:"Он утверждал, что его права на надлежащую правовую процедуру были нарушены, поскольку ему не дали достаточно времени для подготовки." },
+  { id:45, phrase:"adjustment of status",
+    translation:"изменение иммиграционного статуса",
+    ex_en:"After receiving asylum, he applied for adjustment of status to obtain a green card.",
+    ex_ru:"После получения убежища он подал заявление об изменении иммиграционного статуса для получения грин-карты." },
+  { id:46, phrase:"lawful permanent resident",
+    translation:"законный постоянный резидент",
+    ex_en:"After one year as an asylee, he became eligible to apply to become a lawful permanent resident.",
+    ex_ru:"Через год после получения статуса лица, которому предоставлено убежище, он получил право подать заявление на статус законного постоянного резидента." },
+  { id:47, phrase:"bars to asylum",
+    translation:"основания для отказа в убежище",
+    ex_en:"Conviction for a particularly serious crime is one of the bars to asylum under U.S. law.",
+    ex_ru:"Осуждение за особо тяжкое преступление является одним из оснований для отказа в убежище по законодательству США." },
+  { id:48, phrase:"particularly serious crime",
+    translation:"особо тяжкое преступление",
+    ex_en:"The government argued that his prior conviction constituted a particularly serious crime.",
+    ex_ru:"Правительство утверждало, что его предыдущее обвинительное приговоре составляет особо тяжкое преступление." },
+  { id:49, phrase:"Convention Against Torture",
+    translation:"Конвенция против пыток",
+    ex_en:"He applied for protection under the Convention Against Torture after his asylum claim was denied.",
+    ex_ru:"После отказа в удовлетворении его заявления об убежище он подал заявление о защите в соответствии с Конвенцией против пыток." },
+  { id:50, phrase:"arbitrary detention",
+    translation:"произвольное задержание",
+    ex_en:"He described incidents of arbitrary detention by police officers who had no legal basis to hold him.",
+    ex_ru:"Он описал случаи произвольного задержания сотрудниками полиции, не имевшими законных оснований для его содержания под стражей." },
+  { id:51, phrase:"severe harm",
+    translation:"тяжкий вред",
+    ex_en:"The applicant provided medical records documenting the severe harm inflicted during his detention.",
+    ex_ru:"Заявитель предоставил медицинские документы, подтверждающие тяжкий вред, причинённый ему в период содержания под стражей." },
+  { id:52, phrase:"to establish",
+    translation:"установить, доказать (в юридическом контексте)",
+    ex_en:"The applicant must establish that the harm he suffered was inflicted by the government or a group it cannot control.",
+    ex_ru:"Заявитель должен доказать, что вред, который он понёс, был причинён правительством или группой, которую оно не может контролировать." },
+  { id:53, phrase:"to demonstrate",
+    translation:"продемонстрировать, доказать",
+    ex_en:"He was able to demonstrate through witness statements that he had been targeted multiple times.",
+    ex_ru:"С помощью показаний свидетелей ему удалось доказать, что он неоднократно становился жертвой преследований." },
+  { id:54, phrase:"nexus",
+    translation:"связь (между преследованием и защищаемым основанием)",
+    ex_en:"The attorney argued that there was a clear nexus between the threats and his political activities.",
+    ex_ru:"Адвокат утверждал, что существует очевидная связь между угрозами и его политической деятельностью." },
+  { id:55, phrase:"protected ground",
+    translation:"защищаемое основание",
+    ex_en:"Race, religion, nationality, political opinion, and membership in a particular social group are the five protected grounds.",
+    ex_ru:"Раса, религия, гражданство, политические взгляды и принадлежность к определённой социальной группе — пять защищаемых оснований." },
+  { id:56, phrase:"firm resettlement",
+    translation:"прочное обустройство в третьей стране",
+    ex_en:"His prior offer of permanent residency in a third country raised the issue of firm resettlement.",
+    ex_ru:"Предложение постоянного вида на жительство в третьей стране, сделанное ему ранее, поставило вопрос о прочном обустройстве." },
+  { id:57, phrase:"in absentia",
+    translation:"заочно, в отсутствие (лица)",
+    ex_en:"Because he failed to appear, the immigration judge ordered his removal in absentia.",
+    ex_ru:"Поскольку он не явился на заседание, судья по иммиграционным делам вынес решение о его высылке заочно." },
+  { id:58, phrase:"stay of removal",
+    translation:"приостановление исполнения приказа о высылке",
+    ex_en:"His attorney requested a stay of removal while the appeal was pending before the federal circuit court.",
+    ex_ru:"Его адвокат ходатайствовал о приостановлении исполнения приказа о высылке на время рассмотрения апелляции в федеральном апелляционном суде." },
+  { id:59, phrase:"humanitarian asylum",
+    translation:"гуманитарное убежище",
+    ex_en:"Humanitarian asylum may be granted even without meeting all standard requirements, based on the severity of past harm.",
+    ex_ru:"Гуманитарное убежище может быть предоставлено даже при несоблюдении всех стандартных требований, исходя из тяжести ранее причинённого вреда." },
+  { id:60, phrase:"derivative asylum",
+    translation:"производное убежище",
+    ex_en:"His wife and children were granted derivative asylum based on his approved asylum case.",
+    ex_ru:"Его жена и дети получили производное убежище на основании одобренного дела об убежище." },
+  { id:61, phrase:"material support",
+    translation:"материальная поддержка (террористической организации)",
+    ex_en:"The government alleged that he had provided material support to a designated organization.",
+    ex_ru:"Правительство утверждало, что он оказывал материальную поддержку организации, включённой в список запрещённых." },
+  { id:62, phrase:"under duress",
+    translation:"под принуждением",
+    ex_en:"He explained that any assistance he provided was given under duress and not voluntarily.",
+    ex_ru:"Он объяснил, что любая помощь, которую он оказывал, была предоставлена под принуждением, а не добровольно." },
+  { id:63, phrase:"substantial evidence",
+    translation:"весомые доказательства",
+    ex_en:"The appeals court found that substantial evidence supported the immigration judge's credibility findings.",
+    ex_ru:"Апелляционный суд установил, что весомые доказательства подтверждают выводы судьи по иммиграционным делам о достоверности показаний." },
+  { id:64, phrase:"preponderance of the evidence",
+    translation:"перевес доказательств",
+    ex_en:"The applicant must show by a preponderance of the evidence that he qualifies for the requested relief.",
+    ex_ru:"Заявитель должен доказать с перевесом доказательств, что он имеет право на запрашиваемую форму защиты." },
+  { id:65, phrase:"competent authority",
+    translation:"компетентный орган",
+    ex_en:"He reported the threats to every competent authority available, but none of them took action.",
+    ex_ru:"Он сообщал об угрозах в каждый доступный компетентный орган, однако ни один из них не принял мер." },
+  { id:66, phrase:"pattern or practice of persecution",
+    translation:"систематическое преследование",
+    ex_en:"Evidence of a pattern or practice of persecution against members of his group strengthened his case.",
+    ex_ru:"Доказательства систематического преследования членов его группы укрепили его дело." },
+  { id:67, phrase:"certified copy",
+    translation:"заверенная копия",
+    ex_en:"He submitted a certified copy of the police report as supporting evidence.",
+    ex_ru:"Он представил заверенную копию полицейского протокола в качестве подтверждающего доказательства." },
+  { id:68, phrase:"certificate of translation",
+    translation:"свидетельство о переводе",
+    ex_en:"All foreign-language documents must be accompanied by a certificate of translation into English.",
+    ex_ru:"Все документы на иностранном языке должны сопровождаться свидетельством о переводе на английский язык." },
+  { id:69, phrase:"to fear for one's life",
+    translation:"опасаться за свою жизнь",
+    ex_en:"He had every reason to fear for his life after the threats he received from local officials.",
+    ex_ru:"У него были все основания опасаться за свою жизнь после угроз, полученных от местных чиновников." },
+  { id:70, phrase:"to flee persecution",
+    translation:"бежать от преследования",
+    ex_en:"He was forced to flee persecution after local authorities raided his home for the second time.",
+    ex_ru:"Он был вынуждён бежать от преследования после того, как местные власти второй раз провели обыск в его доме." },
+  { id:71, phrase:"individual merits hearing",
+    translation:"слушание по существу дела",
+    ex_en:"At the individual merits hearing, he testified for two hours about the events leading to his departure.",
+    ex_ru:"На слушании по существу дела он давал показания в течение двух часов о событиях, предшествовавших его отъезду." },
+  { id:72, phrase:"master calendar hearing",
+    translation:"предварительное слушание (в иммиграционном суде)",
+    ex_en:"At the master calendar hearing, his attorney entered a plea and requested a continuance.",
+    ex_ru:"На предварительном слушании его адвокат заявил о позиции и ходатайствовал об отложении дела." },
+  { id:73, phrase:"voluntary departure",
+    translation:"добровольный выезд",
+    ex_en:"The judge offered voluntary departure as an alternative to a formal order of removal.",
+    ex_ru:"Судья предложил добровольный выезд в качестве альтернативы официальному приказу о высылке." },
+  { id:74, phrase:"at risk of harm",
+    translation:"под угрозой причинения вреда",
+    ex_en:"He credibly established that he remained at risk of harm if forced to return.",
+    ex_ru:"Он убедительно доказал, что в случае принудительного возвращения ему по-прежнему грозит причинение вреда." },
+  { id:75, phrase:"to submit evidence",
+    translation:"представить доказательства",
+    ex_en:"The attorney had ten days to submit evidence in support of the asylum application.",
+    ex_ru:"У адвоката было десять дней, чтобы представить доказательства в поддержку заявления об убежище." },
+  { id:76, phrase:"fear of retaliation",
+    translation:"страх мести, страх репрессий",
+    ex_en:"His fear of retaliation was directly linked to his decision to testify against the officers.",
+    ex_ru:"Его страх мести был непосредственно связан с его решением свидетельствовать против сотрудников." },
+  { id:77, phrase:"law enforcement officer",
+    translation:"сотрудник правоохранительных органов",
+    ex_en:"A law enforcement officer visited his parents' home asking about his whereabouts after he left.",
+    ex_ru:"Сотрудник правоохранительных органов посетил дом его родителей с расспросами о его местонахождении после того, как он уехал." },
+  { id:78, phrase:"to be subjected to",
+    translation:"подвергаться чему-либо",
+    ex_en:"He was subjected to repeated interrogations that lasted several days each time.",
+    ex_ru:"Он подвергался неоднократным допросам, каждый из которых длился по несколько дней." },
+  { id:79, phrase:"country of last habitual residence",
+    translation:"страна последнего постоянного проживания",
+    ex_en:"His country of last habitual residence was considered his home country for purposes of the asylum claim.",
+    ex_ru:"Его страна последнего постоянного проживания рассматривалась как его родная страна для целей рассмотрения заявления об убежище." },
+  { id:80, phrase:"expedited removal",
+    translation:"ускоренная депортация",
+    ex_en:"He was subject to expedited removal upon arrival but immediately expressed a fear of return.",
+    ex_ru:"По прибытии он подлежал ускоренной депортации, однако сразу же заявил о страхе возвращения." },
+  { id:81, phrase:"to corroborate",
+    translation:"подтверждать, подкреплять (показания доказательствами)",
+    ex_en:"He was unable to corroborate his account because all his documents were confiscated at the border.",
+    ex_ru:"Он не мог подтвердить свои показания, поскольку все его документы были изъяты на границе." },
+  { id:82, phrase:"relief from removal",
+    translation:"освобождение от высылки",
+    ex_en:"He applied for every available form of relief from removal, including asylum and CAT protection.",
+    ex_ru:"Он подал заявления на все доступные формы освобождения от высылки, включая убежище и защиту по Конвенции против пыток." },
+  { id:83, phrase:"country of origin",
+    translation:"страна происхождения",
+    ex_en:"Reports from human rights organizations documented widespread abuses in his country of origin.",
+    ex_ru:"Доклады правозащитных организаций фиксировали массовые нарушения прав человека в его стране происхождения." },
+  { id:84, phrase:"to qualify for",
+    translation:"соответствовать требованиям, иметь право на",
+    ex_en:"To qualify for asylum, an applicant must show persecution on account of one of the five protected grounds.",
+    ex_ru:"Чтобы иметь право на убежище, заявитель должен доказать преследование по одному из пяти защищаемых оснований." },
+  { id:85, phrase:"discretionary denial",
+    translation:"отказ по усмотрению суда",
+    ex_en:"Even if statutory eligibility is met, asylum may be subject to discretionary denial.",
+    ex_ru:"Даже при соответствии установленным законом требованиям убежище может быть отклонено по усмотрению суда." },
+  { id:86, phrase:"persecution by a non-state actor",
+    translation:"преследование негосударственным субъектом",
+    ex_en:"Persecution by a non-state actor qualifies for asylum if the government is unable to control that actor.",
+    ex_ru:"Преследование негосударственным субъектом является основанием для убежища, если правительство не способно контролировать этого субъекта." },
+  { id:87, phrase:"irreparable harm",
+    translation:"непоправимый ущерб",
+    ex_en:"His attorneys argued that removal would cause irreparable harm that could not be undone.",
+    ex_ru:"Его адвокаты утверждали, что высылка причинит непоправимый ущерб, который невозможно будет исправить." },
+  { id:88, phrase:"to testify",
+    translation:"давать показания",
+    ex_en:"He was asked to testify about specific dates and locations of the incidents he described.",
+    ex_ru:"Его попросили дать показания о конкретных датах и местах инцидентов, которые он описал." },
+  { id:89, phrase:"to be detained",
+    translation:"быть задержанным, содержаться под стражей",
+    ex_en:"He was detained for three weeks without being formally charged with any crime.",
+    ex_ru:"Он был задержан на три недели без предъявления каких-либо официальных обвинений." },
+  { id:90, phrase:"asylum seeker",
+    translation:"лицо, ищущее убежище",
+    ex_en:"As an asylum seeker, he was not authorized to work until his case was pending for 150 days.",
+    ex_ru:"Как лицо, ищущее убежище, он не имел права на работу до тех пор, пока его дело не находилось на рассмотрении в течение 150 дней." }
+];
+
+// =========== STATE ===========
+const KEY = 'ws2_state';
+
+function loadState() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && s.vocab) return s;
+  } catch(e) {}
+  return {
+    vocab: SEED,
+    nextId: SEED.length + 1,
+    introduced: [],
+    known: [],
+    todayDate: null,
+    newToday: [],
+    streak: 0,
+    lastStudy: null
+  };
+}
+
+function save() {
+  localStorage.setItem(KEY, JSON.stringify(ST));
+}
+
+const ST = loadState();
+
+// Merge any new seed words not in vocab
+SEED.forEach(w => {
+  if (!ST.vocab.find(v => v.id === w.id)) {
+    ST.vocab.push(w);
+    if (ST.nextId <= w.id) ST.nextId = w.id + 1;
+  }
+});
+
+function today() { return new Date().toISOString().slice(0,10); }
+
+function checkDay() {
+  const t = today();
+  if (ST.todayDate !== t) {
+    // streak logic
+    if (ST.lastStudy) {
+      const d = new Date(); d.setDate(d.getDate()-1);
+      if (ST.lastStudy === d.toISOString().slice(0,10)) ST.streak++;
+      else if (ST.lastStudy !== t) ST.streak = 0;
+    }
+    ST.todayDate = t;
+    ST.newToday = [];
+    save();
+  }
+}
+
+checkDay();
+
+function getSession() {
+  const MAX = 5;
+  const notYet = ST.vocab.filter(w => !ST.introduced.includes(w.id));
+  const addCount = Math.max(0, MAX - ST.newToday.length);
+  const toAdd = notYet.slice(0, addCount);
+
+  toAdd.forEach(w => {
+    if (!ST.introduced.includes(w.id)) ST.introduced.push(w.id);
+    if (!ST.newToday.includes(w.id)) ST.newToday.push(w.id);
+  });
+
+  if (toAdd.length > 0) save();
+
+  const reviewIds = ST.introduced.filter(id => !ST.known.includes(id));
+  const allIds = [...new Set([...ST.newToday, ...reviewIds])];
+  return ST.vocab.filter(w => allIds.includes(w.id));
+}
+
+// =========== ROUTER ===========
+function go(screen) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + screen).classList.add('active');
+  document.getElementById('nav-' + screen).classList.add('active');
+  renders[screen]();
+}
+
+// =========== HOME ===========
+function renderHome() {
+  const total = ST.vocab.length;
+  const known = ST.known.length;
+  const pct = total > 0 ? Math.round(known/total*100) : 0;
+  const session = getSession();
+  const h = new Date().getHours();
+  const greet = h < 12 ? 'Доброе утро' : h < 17 ? 'Добрый день' : 'Добрый вечер';
+
+  const recent = ST.vocab.filter(w => ST.introduced.includes(w.id)).slice(-6);
+
+  document.getElementById('home-content').innerHTML = `
+    <div style="padding-top:6px">
+      <div class="greeting">WordSwipe</div>
+      <div class="sub">${greet}, Алексей</div>
+
+      <div class="progress-card">
+        <h3>Слов выучено</h3>
+        <div class="progress-nums">${known}<span> / ${total}</span></div>
+        <div class="pbar"><div class="pfill" style="width:${pct}%"></div></div>
+      </div>
+
+      <div class="grid2">
+        <div class="action-card" onclick="go('study')">
+          <div class="action-icon">🎴</div>
+          <div class="action-title">Карточки</div>
+          <div class="action-desc">${session.length} слов сегодня</div>
+        </div>
+        <div class="action-card" onclick="go('sentences')">
+          <div class="action-icon">🔊</div>
+          <div class="action-title">Примеры</div>
+          <div class="action-desc">Слушать вслух</div>
+        </div>
+        <div class="action-card" onclick="go('stats')">
+          <div class="action-icon">📊</div>
+          <div class="action-title">Прогресс</div>
+          <div class="action-desc">Серия: ${ST.streak} дн.</div>
+        </div>
+        <div class="action-card" onclick="go('add')">
+          <div class="action-icon">➕</div>
+          <div class="action-title">Добавить</div>
+          <div class="action-desc">Новые слова</div>
+        </div>
+      </div>
+
+      ${recent.length > 0 ? `
+      <div class="recent-block">
+        <div class="block-title">В работе</div>
+        ${recent.map(w => `
+          <div class="word-row">
+            <div class="dot ${ST.known.includes(w.id)?'known':ST.introduced.includes(w.id)?'learning':'new'}"></div>
+            <div class="row-phrase">${w.phrase}</div>
+            <div class="row-status">${ST.known.includes(w.id)?'✓':'↺'}</div>
+          </div>
+        `).join('')}
+      </div>` : ''}
+    </div>
+  `;
+}
+
+// =========== STUDY ===========
+let cards = [], cIdx = 0, flipped = false, sessKnown = 0, sessRepeat = 0;
+let drag = { active:false, startX:0, startY:0, dx:0, moved:false };
+
+function renderStudy() {
+  const words = getSession();
+  if (!words.length) {
+    document.getElementById('study-content').innerHTML = `
+      <div class="empty">
+        <div class="empty-icon">🎉</div>
+        <div class="empty-title">Всё выучено на сегодня!</div>
+        <div class="empty-desc">Добавьте новые слова или вернитесь завтра.</div>
+        <br><button class="btn-primary" onclick="go('add')">Добавить слова</button>
+      </div>`;
+    return;
+  }
+  cards = shuffle([...words]);
+  cIdx = 0; flipped = false; sessKnown = 0; sessRepeat = 0;
+  drawCard();
+}
+
+function shuffle(a) {
+  for (let i = a.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function drawCard() {
+  if (cIdx >= cards.length) { showDone(); return; }
+  const w = cards[cIdx];
+
+  document.getElementById('study-content').innerHTML = `
+    <div class="study-hdr">
+      <h2>Карточки</h2>
+      <div class="study-sub">${cIdx+1} из ${cards.length}</div>
+    </div>
+    <div class="card-wrap">
+      <div class="flashcard" id="fc">
+        <div class="lbl lbl-know" id="lbl-k">ЗНАЮ</div>
+        <div class="lbl lbl-skip" id="lbl-s">ЕЩЁ НЕТ</div>
+        <div id="ci">
+          <div class="card-phase">Английское</div>
+          <div class="card-phrase">${esc(w.phrase)}</div>
+          <div class="card-hint">Нажмите, чтобы увидеть перевод</div>
+        </div>
+      </div>
+    </div>
+    <div class="swipe-hint-row">
+      <div class="hint-l">← Ещё учу</div>
+      <div class="hint-r">Знаю →</div>
+    </div>
+    <div class="btn-row" id="action-btns" style="display:none">
+      <button class="swipe-action-btn btn-nope" onclick="doSwipe('left')">✗ Ещё учу</button>
+      <button class="swipe-action-btn btn-know" onclick="doSwipe('right')">✓ Знаю</button>
+    </div>
+  `;
+
+  attachDrag();
+}
+
+function showBack() {
+  if (flipped) return;
+  flipped = true;
+  const w = cards[cIdx];
+  const hasTTS = 'speechSynthesis' in window;
+  document.getElementById('ci').innerHTML = `
+    <div class="card-phrase" style="font-size:21px">${esc(w.phrase)}</div>
+    <div class="card-translation">${esc(w.translation)}</div>
+    ${w.ex_en ? `
+      ${hasTTS ? `<button class="speak-btn" id="spk-btn">🔊 Слушать пример</button>` : ''}
+      <div class="card-example">${esc(w.ex_en)}</div>
+      <div class="card-example-ru">${esc(w.ex_ru||'')}</div>
+    ` : ''}
+  `;
+  document.getElementById('action-btns').style.display = 'flex';
+
+  if (hasTTS && w.ex_en) {
+    document.getElementById('spk-btn').addEventListener('click', function(e) {
+      e.stopPropagation();
+      speak(w.ex_en);
+    });
+  }
+}
+
+function attachDrag() {
+  const fc = document.getElementById('fc');
+  if (!fc) return;
+
+  function pX(e) { return e.touches ? e.touches[0].clientX : e.clientX; }
+  function pY(e) { return e.touches ? e.touches[0].clientY : e.clientY; }
+
+  function onDown(e) {
+    drag = { active:true, startX:pX(e), startY:pY(e), dx:0, moved:false };
+  }
+
+  function onMove(e) {
+    if (!drag.active) return;
+    const dx = pX(e) - drag.startX;
+    const dy = pY(e) - drag.startY;
+    if (!drag.moved && Math.abs(dx) > 6 && flipped) {
+      drag.moved = true;
+    }
+    if (!drag.moved) return;
+    e.preventDefault();
+    drag.dx = dx;
+    const rot = dx * 0.04;
+    fc.style.transform = `translateX(${dx}px) rotate(${rot}deg)`;
+    const lk = document.getElementById('lbl-k');
+    const ls = document.getElementById('lbl-s');
+    if (dx > 25) {
+      lk.style.opacity = Math.min((dx-25)/70, 1);
+      ls.style.opacity = 0;
+    } else if (dx < -25) {
+      ls.style.opacity = Math.min((-dx-25)/70, 1);
+      lk.style.opacity = 0;
+    } else {
+      lk.style.opacity = 0;
+      ls.style.opacity = 0;
+    }
+  }
+
+  function onUp() {
+    if (!drag.active) return;
+    drag.active = false;
+    if (!drag.moved) {
+      // tap = flip
+      showBack();
+      return;
+    }
+    if (drag.dx > 75) doSwipe('right');
+    else if (drag.dx < -75) doSwipe('left');
+    else {
+      fc.style.transform = '';
+      const lk = document.getElementById('lbl-k');
+      const ls = document.getElementById('lbl-s');
+      if (lk) lk.style.opacity = 0;
+      if (ls) ls.style.opacity = 0;
+    }
+  }
+
+  fc.addEventListener('mousedown', onDown);
+  fc.addEventListener('touchstart', onDown, { passive: true });
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('touchmove', onMove, { passive: false });
+  document.addEventListener('mouseup', onUp, { once: true });
+  document.addEventListener('touchend', onUp, { once: true });
+}
+
+function doSwipe(dir) {
+  const fc = document.getElementById('fc');
+  if (!fc) return;
+
+  // Remove drag listeners by cloning
+  const nfc = fc.cloneNode(true);
+  fc.parentNode.replaceChild(nfc, fc);
+
+  const w = cards[cIdx];
+  nfc.classList.add('animating');
+
+  if (dir === 'right') {
+    nfc.style.transform = 'translateX(160%) rotate(18deg)';
+    nfc.style.opacity = '0';
+    if (!ST.known.includes(w.id)) ST.known.push(w.id);
+    sessKnown++;
+    toast('Отмечено как выученное ✓');
+  } else {
+    nfc.style.transform = 'translateX(-160%) rotate(-18deg)';
+    nfc.style.opacity = '0';
+    ST.known = ST.known.filter(id => id !== w.id);
+    sessRepeat++;
+    toast('Добавлено на повторение ↺');
+  }
+
+  ST.lastStudy = today();
+  save();
+
+  setTimeout(() => {
+    cIdx++;
+    flipped = false;
+    drawCard();
+  }, 300);
+}
+
+function showDone() {
+  document.getElementById('study-content').innerHTML = `
+    <div class="done-wrap">
+      <div class="done-icon">🎯</div>
+      <div class="done-title">Сессия завершена!</div>
+      <div class="done-sub">Регулярное повторение — единственный способ запомнить надолго.</div>
+      <div class="done-stats">
+        <div class="sbox"><div class="snum">${sessKnown}</div><div class="slabel">Знаю</div></div>
+        <div class="sbox"><div class="snum">${sessRepeat}</div><div class="slabel">На повтор</div></div>
+      </div>
+      <button class="btn-primary" onclick="go('sentences')">Послушать примеры →</button>
+      <button class="btn-ghost" onclick="renderStudy()">Повторить ещё раз</button>
+    </div>
+  `;
+}
+
+// =========== SENTENCES ===========
+function renderSentences() {
+  const words = ST.vocab.filter(w => ST.introduced.includes(w.id) && w.ex_en);
+
+  if (!words.length) {
+    document.getElementById('sent-content').innerHTML = `
+      <div class="empty">
+        <div class="empty-icon">📖</div>
+        <div class="empty-title">Сначала изучите карточки</div>
+        <div class="empty-desc">Начните с раздела "Карточки". Когда слова будут введены, примеры появятся здесь.</div>
+      </div>`;
+    return;
+  }
+
+  document.getElementById('sent-content').innerHTML = `
+    <div class="sec-hdr">
+      <h2>Примеры</h2>
+      <p>Нажмите 🔊 чтобы услышать, нажмите кнопку чтобы увидеть перевод</p>
+    </div>
+    ${words.map((w,i) => `
+      <div class="sent-card">
+        <div class="sent-num">Слово ${i+1}</div>
+        <div class="sent-kw">${esc(w.phrase)}</div>
+        ${'speechSynthesis' in window ? `<button class="speak-btn" onclick="speak(${JSON.stringify(w.ex_en)})">🔊 Слушать</button>` : ''}
+        <div class="sent-en">${esc(w.ex_en)}</div>
+        <button class="toggle-ru" onclick="toggleRu(this)">RU &nbsp;Показать перевод</button>
+        <div class="sent-ru">${esc(w.ex_ru||'')}</div>
+      </div>
+    `).join('')}
+  `;
+}
+
+function toggleRu(btn) {
+  const ru = btn.nextElementSibling;
+  const on = ru.classList.toggle('on');
+  btn.innerHTML = on ? 'RU &nbsp;Скрыть перевод' : 'RU &nbsp;Показать перевод';
+}
+
+// =========== TTS ===========
+let ttsReady = false;
+if ('speechSynthesis' in window) {
+  window.speechSynthesis.getVoices();
+  speechSynthesis.addEventListener('voiceschanged', () => { ttsReady = true; });
+  setTimeout(() => { ttsReady = true; }, 500);
+}
+
+function speak(text) {
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'en-US'; u.rate = 0.85; u.pitch = 1;
+  const voices = speechSynthesis.getVoices();
+  const v = voices.find(v => v.lang === 'en-US' && /google|samantha|alex/i.test(v.name)) ||
+            voices.find(v => v.lang === 'en-US') ||
+            voices.find(v => v.lang.startsWith('en'));
+  if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+
+// =========== STATS ===========
+function renderStats() {
+  const total = ST.vocab.length;
+  const known = ST.known.length;
+  const intro = ST.introduced.length;
+  const learning = intro - known;
+  const notStarted = total - intro;
+
+  const sorted = [...ST.vocab].sort((a,b) => {
+    const ak = ST.known.includes(a.id), bk = ST.known.includes(b.id);
+    const ai = ST.introduced.includes(a.id), bi = ST.introduced.includes(b.id);
+    if (ak !== bk) return ak ? -1 : 1;
+    if (ai !== bi) return ai ? -1 : 1;
+    return 0;
+  });
+
+  document.getElementById('stats-content').innerHTML = `
+    <div class="stats-hdr"><h2>Прогресс</h2></div>
+    <div class="stats-grid">
+      <div class="stat-card c-purple"><div class="stat-n">${total}</div><div class="stat-l">Всего слов</div></div>
+      <div class="stat-card c-green"><div class="stat-n">${known}</div><div class="stat-l">Выучено</div></div>
+      <div class="stat-card c-orange"><div class="stat-n">${learning}</div><div class="stat-l">В процессе</div></div>
+      <div class="stat-card c-red"><div class="stat-n">${ST.streak}</div><div class="stat-l">Серия дней</div></div>
+    </div>
+    <div>
+      <div class="wlist-title">Все слова</div>
+      ${sorted.map(w => `
+        <div class="wentry">
+          <div class="wdot ${ST.known.includes(w.id)?'known':ST.introduced.includes(w.id)?'learning':'new'}"></div>
+          <div>
+            <div class="wp">${esc(w.phrase)}</div>
+            <div class="wt">${esc(w.translation)}</div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+    <br>
+    <button onclick="resetProgress()" style="width:100%;padding:12px;background:none;border:1px solid #3a1a1a;color:#f05454;border-radius:13px;font-size:13px;cursor:pointer;">Сбросить прогресс</button>
+  `;
+}
+
+function resetProgress() {
+  if (!confirm('Сбросить весь прогресс? Отменить нельзя.')) return;
+  ST.known = []; ST.introduced = []; ST.newToday = []; ST.streak = 0;
+  save();
+  renderStats();
+  toast('Прогресс сброшен');
+}
+
+// =========== ADD ===========
+function renderAdd() {
+  document.getElementById('add-content').innerHTML = `
+    <div class="add-hdr">
+      <h2>Добавить слова</h2>
+      <p>Добавляйте новые выражения каждую неделю. Приложение само введёт по 5 новых слов в день.</p>
+    </div>
+
+    <div class="field">
+      <label class="flabel">Выражение на английском</label>
+      <input type="text" id="f-phrase" placeholder="e.g. take into account" />
+    </div>
+    <div class="field">
+      <label class="flabel">Перевод на русском</label>
+      <input type="text" id="f-trans" placeholder="e.g. принимать во внимание" />
+    </div>
+    <div class="field">
+      <label class="flabel">Пример предложения (необязательно)</label>
+      <textarea id="f-ex-en" placeholder="e.g. We need to take into account all the relevant facts."></textarea>
+    </div>
+    <div class="field">
+      <label class="flabel">Перевод примера на русский (необязательно)</label>
+      <textarea id="f-ex-ru" placeholder="e.g. Нам необходимо принять во внимание все соответствующие факты."></textarea>
+    </div>
+    <button class="btn-primary" onclick="addOne()">Добавить слово</button>
+
+    <div class="sep">
+      <div class="sep-line"></div>
+      <div class="sep-txt">или вставьте сразу несколько</div>
+      <div class="sep-line"></div>
+    </div>
+
+    <div class="code-hint">
+Формат — одно выражение на строку:<br>
+фраза | перевод<br>
+фраза | перевод | пример EN | перевод RU<br><br>
+Пример:<br>
+take into account | принимать во внимание<br>
+prior to | до, перед | Prior to the hearing... | До слушания...
+    </div>
+
+    <div class="field">
+      <textarea id="f-bulk" style="height:110px" placeholder="Вставьте список здесь..."></textarea>
+    </div>
+    <button class="btn-primary" onclick="addBulk()">Добавить все</button>
+
+    <br><br>
+    <div style="background:#14141f;border:1px solid #2a2a3e;border-radius:16px;padding:16px">
+      <div style="font-size:13px;color:#666;margin-bottom:6px">Всего в базе: <strong style="color:#e0e0e0">${ST.vocab.length}</strong></div>
+      <div style="font-size:13px;color:#666">Не начато: <strong style="color:#e0e0e0">${ST.vocab.length - ST.introduced.length}</strong></div>
+    </div>
+  `;
+}
+
+function addOne() {
+  const phrase = document.getElementById('f-phrase').value.trim();
+  const trans  = document.getElementById('f-trans').value.trim();
+  const ex_en  = document.getElementById('f-ex-en').value.trim();
+  const ex_ru  = document.getElementById('f-ex-ru').value.trim();
+  if (!phrase || !trans) { toast('Введите слово и перевод'); return; }
+  ST.vocab.push({ id: ST.nextId++, phrase, translation: trans, ex_en: ex_en||null, ex_ru: ex_ru||null });
+  save();
+  toast('Добавлено: "' + phrase + '" ✓');
+  renderAdd();
+}
+
+function addBulk() {
+  const raw = document.getElementById('f-bulk').value.trim();
+  if (!raw) { toast('Поле пустое'); return; }
+  let n = 0;
+  raw.split('\n').filter(l => l.trim()).forEach(line => {
+    const p = line.split('|').map(x => x.trim());
+    if (p.length < 2) return;
+    ST.vocab.push({ id: ST.nextId++, phrase: p[0], translation: p[1], ex_en: p[2]||null, ex_ru: p[3]||null });
+    n++;
+  });
+  save();
+  toast('Добавлено ' + n + ' слов ✓');
+  renderAdd();
+}
+
+// =========== UTILS ===========
+function esc(s) {
+  if (!s) return '';
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+let toastT;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// =========== EXAM DATA ===========
+const QUIZ = [
+  { q:"Which of the following is NOT one of the five protected grounds for asylum under the INA?",
+    opts:["Race","Religion","Political opinion","Economic hardship"],
+    ans:3,
+    exp_en:"The five protected grounds under INA § 101(a)(42) are: race, religion, nationality, membership in a particular social group, and political opinion. Economic hardship alone is not a protected ground, regardless of how severe.",
+    exp_ru:"Пять защищаемых оснований по INA § 101(a)(42): раса, религия, гражданство, принадлежность к определённой социальной группе и политические взгляды. Экономические трудности сами по себе не являются защищаемым основанием." },
+  { q:"An applicant arrived in the US on March 10, 2023. By what date must he file his asylum application to meet the one-year deadline?",
+    opts:["September 10, 2023","March 10, 2024","March 10, 2025","There is no filing deadline"],
+    ans:1,
+    exp_en:"Under INA § 1158(a)(2)(B), an asylum application must be filed within one year of the applicant's last arrival in the United States. Arriving on March 10, 2023 means the deadline is March 10, 2024.",
+    exp_ru:"Согласно INA § 1158(a)(2)(B), заявление об убежище должно быть подано в течение одного года с момента последнего въезда в США. Въезд 10 марта 2023 года означает, что срок — 10 марта 2024 года." },
+  { q:"Which standard of proof must an asylum applicant meet in immigration court?",
+    opts:["Beyond a reasonable doubt","Clear and convincing evidence","Preponderance of the evidence","Probable cause"],
+    ans:2,
+    exp_en:"An asylum applicant must establish eligibility by a preponderance of the evidence — meaning it is more likely than not that the claim is true. This is a lower standard than clear and convincing evidence or beyond a reasonable doubt.",
+    exp_ru:"Заявитель на убежище должен доказать свои требования с перевесом доказательств — то есть то, что утверждения верны с вероятностью более 50%. Это более низкий стандарт, чем «ясные и убедительные доказательства» или «вне разумных сомнений»." },
+  { q:"An applicant proves past persecution. Under 8 C.F.R. § 208.13(b)(1), what presumption does this create?",
+    opts:["Asylum is automatically granted","The government must prove changed country conditions to deny","The applicant is exempt from the one-year deadline","The burden of proof shifts to the applicant to show changed conditions"],
+    ans:1,
+    exp_en:"Proof of past persecution creates a rebuttable presumption of a well-founded fear of future persecution. The burden then shifts to the government to rebut this presumption by showing, for example, that country conditions have fundamentally changed.",
+    exp_ru:"Доказательство преследования в прошлом создаёт опровержимую презумпцию обоснованного страха будущего преследования. Бремя доказывания переходит на правительство, которое должно опровергнуть эту презумпцию, например, доказав коренное изменение условий в стране." },
+  { q:"Which of the following is a mandatory bar to asylum under INA § 208(b)(2)?",
+    opts:["Entering the US without inspection","Having previously applied for asylum and been denied","Having been convicted of a particularly serious crime","Being a member of a lawful political organization"],
+    ans:2,
+    exp_en:"Under INA § 208(b)(2)(A)(ii), a person convicted of a particularly serious crime — which includes aggravated felonies — is barred from receiving asylum. This is a mandatory bar, meaning the immigration judge has no discretion to grant asylum regardless of other factors.",
+    exp_ru:"Согласно INA § 208(b)(2)(A)(ii), лицо, осуждённое за особо тяжкое преступление — включая квалифицированные уголовные преступления — лишено права на убежище. Это обязательное основание для отказа: у судьи нет свободы усмотрения." },
+  { q:"In asylum law, 'nexus' refers to:",
+    opts:["The applicant's country of last habitual residence","The causal connection between the harm and a protected ground","The relationship between an asylee and a derivative applicant","The link between the applicant's nationality and citizenship"],
+    ans:1,
+    exp_en:"Nexus refers to the required causal connection between the persecution suffered and one of the five protected grounds. The applicant must show that the harm was inflicted on account of — meaning because of — race, religion, nationality, political opinion, or membership in a particular social group.",
+    exp_ru:"Nexus (связь) — это обязательная причинно-следственная связь между преследованием и одним из пяти защищаемых оснований. Заявитель должен доказать, что вред был причинён именно по причине расы, религии, гражданства, политических взглядов или принадлежности к определённой социальной группе." },
+  { q:"Under what circumstances may a late asylum application filed after the one-year deadline be accepted?",
+    opts:["Never — the one-year deadline is jurisdictional and absolute","If the applicant can show changed or extraordinary circumstances","If the applicant is represented by an attorney","If the applicant entered the US legally"],
+    ans:1,
+    exp_en:"Under INA § 1158(a)(2)(D), a late filing may be excused if the applicant demonstrates changed circumstances that materially affect his eligibility (such as changed country conditions), or extraordinary circumstances relating to the delay (such as serious illness or ineffective assistance of counsel).",
+    exp_ru:"Согласно INA § 1158(a)(2)(D), позднее обращение может быть принято, если заявитель докажет изменившиеся обстоятельства, существенно влияющие на его право (например, изменение условий в стране), либо исключительные обстоятельства, связанные с задержкой (например, тяжёлая болезнь или неэффективная помощь адвоката)." },
+  { q:"An immigration judge orders removal in absentia. Which of the following is a valid ground to reopen the case?",
+    opts:["The applicant simply disagrees with the outcome","The applicant was not provided proper notice of the hearing","The applicant has retained a new attorney","The applicant wants additional time to prepare"],
+    ans:1,
+    exp_en:"Under INA § 240(b)(5)(C), an in absentia order of removal may be rescinded on a motion to reopen if the respondent demonstrates he did not receive proper notice of the hearing, or if his failure to appear was due to exceptional circumstances beyond his control.",
+    exp_ru:"Согласно INA § 240(b)(5)(C), заочный приказ о высылке может быть отменён на основании ходатайства о возобновлении дела, если ответчик докажет, что не получил надлежащего уведомления о слушании, либо что его неявка была вызвана исключительными обстоятельствами, не зависящими от него." },
+  { q:"Which body has appellate jurisdiction over decisions of immigration judges?",
+    opts:["The U.S. District Court","The U.S. Supreme Court","The Board of Immigration Appeals (BIA)","The Department of Homeland Security"],
+    ans:2,
+    exp_en:"The Board of Immigration Appeals (BIA) is the highest administrative appellate body in the immigration system. It hears appeals from decisions of immigration judges and has the authority to affirm, reverse, remand, or dismiss cases.",
+    exp_ru:"Апелляционный совет по иммиграционным вопросам (BIA) является высшим административным апелляционным органом в иммиграционной системе. Он рассматривает апелляции на решения судей по иммиграционным делам и может их утверждать, отменять, возвращать или прекращать." },
+  { q:"To receive CAT protection under 8 C.F.R. § 208.16(c), an applicant must prove:",
+    opts:["Past torture by a government official","That it is more likely than not he will be tortured upon return, by or with government acquiescence","A well-founded fear of persecution on a protected ground","Membership in a particular social group targeted by the government"],
+    ans:1,
+    exp_en:"CAT protection is available regardless of whether the applicant meets the definition of a refugee. The standard is whether it is more likely than not the applicant will be tortured upon return, and that such torture would be inflicted by or with the acquiescence of a public official or other person acting in an official capacity.",
+    exp_ru:"Защита по Конвенции против пыток предоставляется независимо от того, отвечает ли заявитель определению беженца. Стандарт — доказать, что с вероятностью более 50% заявитель будет подвергнут пыткам при возвращении, причём пытки будут совершены государственным должностным лицом или с его согласия." },
+  { q:"What does 'withholding of removal' under INA § 241(b)(3) provide compared to asylum?",
+    opts:["Identical benefits including a path to permanent residency","Protection from removal to a specific country but no path to permanent residency","A temporary status valid for two years","The right to petition for family members immediately"],
+    ans:1,
+    exp_en:"Withholding of removal prevents the government from removing an applicant to the country where his life or freedom would be threatened. However, unlike asylum, it does not provide a path to permanent residency, does not allow petitioning for family members, and does not provide travel documents.",
+    exp_ru:"Приостановление высылки не позволяет правительству выслать заявителя в страну, где его жизни или свободе угрожает опасность. Однако, в отличие от убежища, оно не открывает путь к постоянному проживанию, не позволяет ходатайствовать за членов семьи и не предоставляет проездные документы." },
+  { q:"Under the REAL ID Act, an immigration judge may base an adverse credibility finding on:",
+    opts:["Only contradictions that go directly to the heart of the claim","The totality of circumstances, including demeanor, consistency, and plausibility","Only written inconsistencies, not oral testimony","Corroboration failures alone, without considering the applicant's explanation"],
+    ans:1,
+    exp_en:"Under the REAL ID Act of 2005, a credibility finding may be based on the totality of the circumstances, including the applicant's demeanor, candor, responsiveness, the plausibility of the account, consistency between oral and written statements, and the internal consistency of each statement.",
+    exp_ru:"Согласно REAL ID Act 2005 года, вывод о достоверности показаний может основываться на совокупности обстоятельств: манере поведения заявителя, его откровенности, отзывчивости, правдоподобности показаний, соответствии между устными и письменными заявлениями, а также их внутренней последовательности." },
+  { q:"'Firm resettlement' in a third country is:",
+    opts:["An additional basis for granting asylum","A mandatory bar to asylum","Evidence supporting a well-founded fear","A basis for humanitarian asylum"],
+    ans:1,
+    exp_en:"Under INA § 208(b)(2)(A)(vi), an applicant who was firmly resettled in a third country prior to arriving in the US is barred from asylum. Firm resettlement occurs when the applicant received an offer of permanent resident status, citizenship, or some other type of permanent resettlement in a third country.",
+    exp_ru:"Согласно INA § 208(b)(2)(A)(vi), заявитель, прочно обустроившийся в третьей стране до прибытия в США, лишён права на убежище. Прочное обустройство имеет место, когда заявителю было предложено постоянное проживание, гражданство или иной вид постоянного статуса в третьей стране." },
+  { q:"In Matter of Acosta (BIA 1985), the BIA held that a 'particular social group' must be defined by:",
+    opts:["Recognition by the government of the home country","A shared immutable or fundamental characteristic","A common geographic origin","Formal membership with documented records"],
+    ans:1,
+    exp_en:"In Matter of Acosta, the BIA established that a particular social group is defined by a common, immutable characteristic — one that the members of the group either cannot change or should not be required to change because it is fundamental to their individual identities or consciences, such as sex, family ties, or shared past experience.",
+    exp_ru:"В деле Matter of Acosta BIA установил, что определённая социальная группа определяется общим неизменным признаком — таким, который члены группы либо не могут изменить, либо не должны быть вынуждены менять, поскольку он является основополагающим для их личности или совести, например, пол, семейные связи или общий прошлый опыт." },
+  { q:"An applicant's credible testimony alone — without supporting documents — is sufficient to establish an asylum claim:",
+    opts:["Never; documents are always required","Only for affirmative asylum, not defensive","Yes, if specific, consistent, and detailed, with a reasonable explanation for lack of corroboration","Only if the claim involves past persecution, not fear of future harm"],
+    ans:2,
+    exp_en:"Under 8 U.S.C. § 1158(b)(1)(B)(ii), credible testimony that is specific, consistent, and detailed may be sufficient to sustain the burden of proof even without corroborating evidence. However, the applicant must provide a reasonable explanation for any absence of corroboration.",
+    exp_ru:"Согласно 8 U.S.C. § 1158(b)(1)(B)(ii), достоверные показания, которые являются конкретными, последовательными и подробными, могут быть достаточными для соблюдения стандарта доказывания даже без подтверждающих документов. Однако заявитель должен дать разумное объяснение отсутствию подтверждений." },
+  { q:"Which form is used to apply for asylum affirmatively with USCIS?",
+    opts:["I-485","I-589","I-130","I-751"],
+    ans:1,
+    exp_en:"Form I-589, Application for Asylum and for Withholding of Removal, is the form used to apply for asylum affirmatively with USCIS (outside of removal proceedings). It is also used for applications filed defensively before an immigration judge.",
+    exp_ru:"Форма I-589 «Заявление об убежище и приостановлении высылки» используется для подачи заявления об убежище в USCIS в утвердительном порядке (вне процедуры высылки). Она также используется при подаче заявления в порядке защиты перед судьёй по иммиграционным делам." },
+  { q:"A four-factor test for granting a stay of removal includes all of the following EXCEPT:",
+    opts:["Likelihood of success on the merits","Irreparable harm if removal occurs","Whether the applicant has a U.S. citizen spouse","Balance of hardships and public interest"],
+    ans:2,
+    exp_en:"Courts apply a four-factor test for stays of removal: (1) likelihood of success on the merits; (2) irreparable harm if removal proceeds; (3) balance of hardships between the parties; and (4) public interest. Having a U.S. citizen spouse may be relevant to hardship but is not one of the four factors.",
+    exp_ru:"Суды применяют четырёхфакторный тест для приостановления высылки: 1) вероятность успеха по существу; 2) непоправимый ущерб при высылке; 3) баланс трудностей для сторон; 4) общественный интерес. Наличие супруга — гражданина США может быть учтено в контексте трудностей, но не является одним из четырёх факторов." },
+  { q:"The BIA reviews factual findings of an immigration judge, including credibility determinations, under which standard?",
+    opts:["De novo","Clear error","Substantial evidence","Abuse of discretion"],
+    ans:1,
+    exp_en:"The BIA reviews factual findings, including credibility determinations, for clear error. However, the federal circuit courts apply the more deferential substantial evidence standard when reviewing the BIA's factual findings on petition for review.",
+    exp_ru:"BIA проверяет фактические выводы, включая заключения о достоверности показаний, на предмет явной ошибки. Федеральные апелляционные суды применяют более сдержанный стандарт «весомых доказательств» при рассмотрении петиций о пересмотре решений BIA." },
+  { q:"Under INA § 241(b)(3), withholding of removal is mandatory when the applicant demonstrates:",
+    opts:["A well-founded fear on a protected ground","A clear probability — more likely than not — of persecution on a protected ground","Past persecution by a government actor","Membership in a particular social group recognized by the BIA"],
+    ans:1,
+    exp_en:"Withholding of removal under INA § 241(b)(3) uses the 'clear probability' standard, which is higher than the 'well-founded fear' standard for asylum. The applicant must show that it is more likely than not — i.e., over 50% likely — that his life or freedom would be threatened.",
+    exp_ru:"Приостановление высылки по INA § 241(b)(3) использует стандарт «чёткой вероятности», который выше стандарта «обоснованного страха» для убежища. Заявитель должен доказать, что с вероятностью более 50% его жизни или свободе будет угрожать опасность." },
+  { q:"An asylum applicant who is found to have provided 'material support' to a terrorist organization:",
+    opts:["Is automatically deported","Is barred from asylum but may claim duress as a defense","Is eligible for withholding of removal regardless","Must be referred to the FBI for investigation"],
+    ans:1,
+    exp_en:"An applicant who provided material support to a terrorist organization is barred from asylum under INA § 208(b)(2)(A)(v). However, the applicant may assert that the support was provided under duress — meaning under threat or coercion — which the immigration judge may consider as a potential exception.",
+    exp_ru:"Заявитель, оказавший материальную поддержку террористической организации, лишён права на убежище согласно INA § 208(b)(2)(A)(v). Однако заявитель может заявить, что поддержка была оказана под принуждением — под угрозой или давлением — что судья может учесть как возможное исключение." }
+];
+
+const CASES = [
+  { title:"Case 1: The Missed Deadline",
+    facts:"Maria arrived in the US from Venezuela on January 5, 2022. She was politically active in her home country and was detained twice by authorities. For 14 months after arrival, she worked without a work permit and did not consult an attorney. She now wants to apply for asylum. Her attorney must evaluate her eligibility.",
+    q:"What is the most critical threshold issue her attorney must address FIRST?",
+    opts:["Whether her political opinion qualifies as a protected ground","Whether she can overcome the one-year filing bar","Whether Venezuela qualifies as a persecution country under State Department reports","Whether she should apply for withholding instead of asylum"],
+    ans:1,
+    exp_en:"With 14 months since arrival, the one-year deadline has passed. Before analyzing the merits of her claim, the attorney must determine whether there are changed or extraordinary circumstances sufficient to excuse the late filing. Without clearing that hurdle, the asylum application will be rejected regardless of merit.",
+    exp_ru:"Прошло 14 месяцев с момента прибытия — годичный срок истёк. Прежде чем анализировать существо требования, адвокат должен определить, имеются ли изменившиеся или исключительные обстоятельства, достаточные для оправдания позднего обращения. Без преодоления этого барьера заявление будет отклонено независимо от его существа." },
+  { title:"Case 2: The Leaflet Distributor",
+    facts:"Ahmed fled his home country after police officers, acting under direct orders from local officials, beat him severely and hospitalized him for distributing opposition party leaflets. He has medical records and two eyewitness statements. His attorney is preparing the asylum application.",
+    q:"Which element of his claim is most directly and strongly established by these facts?",
+    opts:["That Ahmed is unable to internally relocate","Nexus between the harm suffered and political opinion","That the government is unable to protect him","That corroborating evidence is sufficient"],
+    ans:1,
+    exp_en:"The facts directly establish nexus to political opinion. Police acted under official orders and targeted Ahmed specifically because of his political activity — distributing opposition leaflets. This is a strong, direct connection between the harm and a protected ground, which is often the hardest element to prove.",
+    exp_ru:"Факты напрямую устанавливают связь с политическими взглядами. Полиция действовала по официальным приказам и преследовала Ахмеда именно из-за его политической деятельности — распространения листовок оппозиции. Это сильная, прямая связь между вредом и защищаемым основанием, что нередко является наиболее сложным элементом доказывания." },
+  { title:"Case 3: The Credibility Attack",
+    facts:"Ivan's asylum application is denied by the immigration judge. The judge issues an adverse credibility finding because Ivan stated in his written declaration that he was arrested on 'October 15,' but testified orally that it was 'mid-October.' His attorney wants to challenge this finding on appeal to the BIA.",
+    q:"What is the strongest legal argument on appeal?",
+    opts:["The immigration judge was personally biased against Ivan","A minor inconsistency about an approximate date does not support an adverse credibility finding under the totality of circumstances","The government failed to present any evidence","Ivan's explanation should have been accepted without question"],
+    ans:1,
+    exp_en:"Under the REAL ID Act, credibility findings must be based on the totality of circumstances. Courts have consistently held that trivial inconsistencies — especially about approximate dates — that do not go to the heart of the claim cannot, standing alone, support an adverse credibility finding. The BIA must weigh the minor inconsistency against the overall reliability of the testimony.",
+    exp_ru:"Согласно REAL ID Act, выводы о достоверности должны основываться на совокупности обстоятельств. Суды неизменно считают, что незначительные несоответствия — особенно в приблизительных датах — которые не затрагивают существо претензии, сами по себе не могут служить основанием для вывода об отсутствии достоверности. BIA должен сопоставить незначительное несоответствие с общей надёжностью показаний." },
+  { title:"Case 4: The Gang Threat",
+    facts:"Carlos fled El Salvador after gang members threatened to kill him if he did not pay a monthly 'protection fee.' He refused to pay, was beaten once, and fled the country. He claims asylum in the US based on persecution.",
+    q:"What is the most legally difficult element for Carlos to establish in his asylum claim?",
+    opts:["That he suffered past harm","That the gang is a non-state actor","Nexus between the harm and a protected ground","That the government is unable to control the gang"],
+    ans:2,
+    exp_en:"General criminal extortion and gang threats typically do not constitute persecution on account of a protected ground. This is the critical weakness in Carlos's case. His attorney must carefully construct a particular social group argument — for example, that Carlos belongs to a group defined by an immutable characteristic — and demonstrate that the gang targeted him specifically because of that group membership, not simply for financial reasons.",
+    exp_ru:"Общее уголовное вымогательство и угрозы со стороны банды, как правило, не являются преследованием по причине защищаемого основания. Это критическая слабость дела Карлоса. Его адвокат должен тщательно выстроить аргумент об определённой социальной группе — например, доказать, что Карлос принадлежит к группе, определённой неизменным признаком, — и продемонстрировать, что банда преследовала его именно из-за этой принадлежности, а не просто из финансовых соображений." },
+  { title:"Case 5: The Family Reunification",
+    facts:"Natalia was granted asylum in the US three years ago. Her husband and their 19-year-old son remained in her home country. Both have now escaped to Mexico and want to join Natalia in the US. Natalia consults her attorney about the options.",
+    q:"What is the correct procedure for Natalia to bring her husband and son to the US?",
+    opts:["Both must file their own independent asylum applications","Natalia files Form I-730 to petition for them as derivative asylees","They should apply for tourist visas and adjust status after arrival","Natalia can sponsor them only after she obtains a green card"],
+    ans:1,
+    exp_en:"Under INA § 208(b)(3) and 8 C.F.R. § 208.21, a principal asylee may file Form I-730 (Refugee/Asylee Relative Petition) for a spouse and unmarried children under 21. The petition must be filed within two years of the asylum grant, and the relationship must have existed at the time asylum was granted.",
+    exp_ru:"Согласно INA § 208(b)(3) и 8 C.F.R. § 208.21, основной получатель убежища может подать форму I-730 (ходатайство о воссоединении с родственником-беженцем/лицом, получившим убежище) за супруга и несовершеннолетних детей до 21 года. Ходатайство должно быть подано в течение двух лет с момента предоставления убежища, и брак/отношения должны существовать на момент его предоставления." }
+];
+
+const TEMPLATES = [
+  { title:"Opening Paragraph — Asylum Declaration",
+    when:"Use at the start of every personal declaration (I-589 statement or court declaration)",
+    text:"I, [Full Name], submit this declaration in support of my application for asylum pursuant to INA § 208. I have a well-founded fear of persecution in [country] on account of my [political opinion / membership in a particular social group / religion]. The facts set forth below are true and correct to the best of my knowledge and recollection.",
+    note:"Всегда начинайте со ссылки на конкретную норму закона. Это сразу показывает офицеру или судье, что заявление написано профессионально и юридически грамотно." },
+  { title:"Describing Past Persecution",
+    when:"Use when narrating a specific incident of harm in a declaration or brief",
+    text:"On or about [date], I was [detained / physically harmed / threatened] by [describe actors: police officers / armed men / government officials]. This occurred because of my [protected ground]. As a result, I suffered [describe harm]. I reported this incident to [authority], but they [took no action / refused to help / participated in the persecution].",
+    note:"Всегда указывайте конкретные даты, места и описания. Расплывчатые показания без деталей — одна из главных причин для вывода об отсутствии достоверности." },
+  { title:"Government Unable or Unwilling to Protect",
+    when:"Use to establish that the persecutor is effectively immune from accountability",
+    text:"The government of [country] has demonstrated that it is both unable and unwilling to protect me from persecution. When I attempted to report the threats and harm I suffered to local police [on date], they [dismissed my report / told me they could not help / participated in the harm]. This response — or lack thereof — demonstrates that no effective state protection is available to persons in my situation.",
+    note:"Это один из ключевых элементов дела об убежище. Недостаточно доказать, что произошло что-то плохое — нужно показать, что государство не защитит от повторения." },
+  { title:"Establishing Fear of Return",
+    when:"Use near the end of the declaration or in a legal brief to summarize the applicant's subjective and objective fear",
+    text:"If I am forced to return to [country], I have a well-founded fear that I will be [arrested / subjected to further harm / killed] on account of my [protected ground]. This fear is both subjective — I genuinely believe my life and freedom are at risk — and objective, as it is supported by the country conditions evidence submitted with this application. Based on the circumstances described above, returning to [country] would place me in immediate and serious danger.",
+    note:"Американские суды требуют доказательств как субъективного страха (что человек действительно боится), так и объективного (что этот страх разумно обоснован фактами и условиями в стране)." },
+  { title:"Corroborating with Country Conditions Evidence",
+    when:"Use in a legal brief or declaration when citing external reports to support the applicant's account",
+    text:"My testimony is consistent with and corroborated by widely available country conditions evidence. According to the [U.S. Department of State Country Report on Human Rights Practices for [country], [year] / Human Rights Watch World Report / Amnesty International Annual Report], the government of [country] has [describe documented pattern of abuse — e.g., systematically targeted political dissidents, failed to investigate police brutality, carried out arbitrary detentions of activists]. This documented pattern directly supports my account of the events described above.",
+    note:"Всегда называйте конкретный документ, год и организацию. Судьи проверяют ссылки. Ссылка на «различные доклады» без уточнения — слабый аргумент." }
+];
+
+const SPEAKING = [
+  { en:"Your Honor, I respectfully submit that the applicant has met his burden of proof.",
+    ru:"Ваша честь, я с уважением утверждаю, что заявитель выполнил своё бремя доказывания.",
+    tag:"Суд" },
+  { en:"The applicant's testimony is credible, detailed, and fully consistent with the country conditions evidence.",
+    ru:"Показания заявителя достоверны, подробны и полностью соответствуют доказательствам об условиях в стране.",
+    tag:"Суд" },
+  { en:"We respectfully ask the Court to find that the applicant has established nexus to a protected ground.",
+    ru:"Мы с уважением просим суд признать, что заявитель установил связь с защищаемым основанием.",
+    tag:"Суд" },
+  { en:"The evidence in the record demonstrates that the government is unable and unwilling to protect the applicant.",
+    ru:"Доказательства в материалах дела показывают, что правительство не может и не желает защитить заявителя.",
+    tag:"Суд" },
+  { en:"Your Honor, I would like to move Respondent's Exhibit A into evidence at this time.",
+    ru:"Ваша честь, я хотел бы приобщить к делу доказательство А ответчика.",
+    tag:"Доказательства" },
+  { en:"We respectfully object to that characterization — it misstates the record.",
+    ru:"Мы с уважением возражаем против такой трактовки — она искажает материалы дела.",
+    tag:"Возражение" },
+  { en:"Based on the totality of the circumstances, this applicant qualifies for asylum as a matter of law.",
+    ru:"Исходя из совокупности обстоятельств, данный заявитель имеет право на убежище в силу закона.",
+    tag:"Суд" },
+  { en:"We request a continuance to allow adequate time to gather and submit corroborating evidence.",
+    ru:"Мы ходатайствуем об отложении дела для получения достаточного времени на сбор и представление подтверждающих доказательств.",
+    tag:"Ходатайство" },
+  { en:"The adverse credibility finding is not supported by substantial evidence in the record.",
+    ru:"Вывод об отсутствии достоверности не подкреплён весомыми доказательствами в материалах дела.",
+    tag:"Апелляция" },
+  { en:"My client has a well-founded fear of future persecution if returned to his country of origin.",
+    ru:"Мой клиент имеет обоснованный страх будущего преследования в случае возвращения в страну происхождения.",
+    tag:"Суд" },
+  { en:"Could you please explain in your own words what happened on that date?",
+    ru:"Не могли бы вы своими словами объяснить, что произошло в тот день?",
+    tag:"Клиент" },
+  { en:"Everything you tell me today is protected by attorney-client privilege and will remain confidential.",
+    ru:"Всё, что вы мне расскажете сегодня, защищено привилегией адвоката и клиента и останется конфиденциальным.",
+    tag:"Клиент" },
+  { en:"I need you to be as specific as possible about the dates and locations — the details matter greatly in court.",
+    ru:"Мне нужно, чтобы вы были максимально конкретны в датах и местах — детали имеют большое значение в суде.",
+    tag:"Клиент" },
+  { en:"The immigration judge will ask you questions about your declaration. Answer honestly and do not speculate.",
+    ru:"Судья по иммиграционным делам будет задавать вам вопросы о вашем заявлении. Отвечайте честно и не делайте предположений.",
+    tag:"Клиент" }
+];
+
+// =========== EXAM STATE ===========
+let examTab = 'quiz';
+let quizIdx = 0;
+let quizScore = 0;
+let quizAnswered = new Array(QUIZ.length).fill(null);
+let quizDone = false;
+let caseIdx = 0;
+let caseAnswered = new Array(CASES.length).fill(null);
+
+function renderExam() {
+  const tabs = [
+    {id:'quiz', label:'📝 Тест'},
+    {id:'cases', label:'⚖️ Кейсы'},
+    {id:'templates', label:'📄 Шаблоны'},
+    {id:'speaking', label:'🎤 Speaking'}
+  ];
+  document.getElementById('exam-content').innerHTML = `
+    <div style="padding-top:6px">
+      <div class="greeting" style="font-size:22px">Подготовка к Bar Exam</div>
+      <div class="sub" style="margin-bottom:18px">Иммиграционное право США</div>
+      <div class="etabs">
+        ${tabs.map(t => `<button class="etab ${examTab===t.id?'active':''}" onclick="setExamTab('${t.id}')">${t.label}</button>`).join('')}
+      </div>
+      <div id="etab-content"></div>
+    </div>
+  `;
+  renderExamTab();
+}
+
+function setExamTab(tab) {
+  examTab = tab;
+  renderExam();
+}
+
+function renderExamTab() {
+  const el = document.getElementById('etab-content');
+  if (!el) return;
+  switch(examTab) {
+    case 'quiz': renderQuiz(el); break;
+    case 'cases': renderCases(el); break;
+    case 'templates': renderTemplates(el); break;
+    case 'speaking': renderSpeaking(el); break;
+  }
+}
+
+// --- QUIZ ---
+function renderQuiz(el) {
+  if (quizDone) {
+    const pct = Math.round(quizScore / QUIZ.length * 100);
+    const grade = pct >= 75 ? '✅ Passed' : '📚 Keep studying';
+    el.innerHTML = `
+      <div class="quiz-score">
+        <div class="score-circle">
+          <div class="score-n">${quizScore}</div>
+          <div class="score-d">из ${QUIZ.length}</div>
+        </div>
+        <div style="font-size:22px;font-weight:700;color:#fff;margin-bottom:8px">${pct}%</div>
+        <div style="font-size:16px;margin-bottom:8px">${grade}</div>
+        <div style="font-size:13px;color:#666;margin-bottom:28px">Проходной балл Bar Exam — около 75%</div>
+        <button class="btn-primary" onclick="restartQuiz()">Начать заново</button>
+        <button class="btn-ghost" style="margin-top:10px" onclick="reviewQuiz()">Разобрать все вопросы</button>
+      </div>
+    `;
+    return;
+  }
+
+  const q = QUIZ[quizIdx];
+  const answered = quizAnswered[quizIdx];
+  el.innerHTML = `
+    <div class="quiz-card">
+      <div class="quiz-meta">Вопрос ${quizIdx+1} из ${QUIZ.length} &nbsp;·&nbsp; Правильно: ${quizScore}</div>
+      <div class="quiz-q">${esc(q.q)}</div>
+      <div class="quiz-opts">
+        ${q.opts.map((opt,i) => {
+          let cls = 'quiz-opt';
+          if (answered !== null) {
+            cls += ' disabled';
+            if (i === q.ans) cls += ' correct';
+            else if (i === answered && i !== q.ans) cls += ' wrong';
+          }
+          return `<button class="${cls}" onclick="answerQuiz(${i})">${String.fromCharCode(65+i)}. ${esc(opt)}</button>`;
+        }).join('')}
+      </div>
+      ${answered !== null ? `
+        <div class="quiz-explanation">
+          <strong>${answered === q.ans ? '✓ Правильно!' : '✗ Неправильно'}</strong>
+          ${esc(q.exp_en)}
+          <em>${esc(q.exp_ru)}</em>
+        </div>
+        <button class="btn-primary" onclick="nextQuiz()">${quizIdx < QUIZ.length-1 ? 'Следующий вопрос →' : 'Завершить тест'}</button>
+      ` : ''}
+    </div>
+  `;
+}
+
+function answerQuiz(i) {
+  if (quizAnswered[quizIdx] !== null) return;
+  quizAnswered[quizIdx] = i;
+  if (i === QUIZ[quizIdx].ans) quizScore++;
+  renderExamTab();
+}
+
+function nextQuiz() {
+  if (quizIdx < QUIZ.length - 1) {
+    quizIdx++;
+  } else {
+    quizDone = true;
+  }
+  renderExamTab();
+}
+
+function restartQuiz() {
+  quizIdx = 0; quizScore = 0;
+  quizAnswered = new Array(QUIZ.length).fill(null);
+  quizDone = false;
+  renderExamTab();
+}
+
+function reviewQuiz() {
+  const el = document.getElementById('etab-content');
+  el.innerHTML = `
+    <div style="margin-bottom:16px;display:flex;align-items:center;justify-content:space-between">
+      <div style="font-size:14px;font-weight:600;color:#fff">Разбор всех вопросов</div>
+      <button onclick="restartQuiz()" style="background:none;border:1px solid #2a2a3e;color:#8b7ff5;padding:6px 14px;border-radius:10px;font-size:12px;cursor:pointer">Начать заново</button>
+    </div>
+    ${QUIZ.map((q,i) => {
+      const userAns = quizAnswered[i];
+      const correct = userAns === q.ans;
+      return `
+        <div class="quiz-card" style="margin-bottom:14px">
+          <div class="quiz-meta">Вопрос ${i+1} &nbsp;·&nbsp; ${userAns === null ? '—' : correct ? '✓ Правильно' : '✗ Неправильно'}</div>
+          <div class="quiz-q">${esc(q.q)}</div>
+          <div style="padding:10px 14px;background:#1a1a2a;border-radius:10px;font-size:13px;color:#4cba8a;margin-bottom:12px">
+            ✓ ${String.fromCharCode(65+q.ans)}. ${esc(q.opts[q.ans])}
+          </div>
+          <div class="quiz-explanation">
+            ${esc(q.exp_en)}
+            <em>${esc(q.exp_ru)}</em>
+          </div>
+        </div>
+      `;
+    }).join('')}
+  `;
+}
+
+// --- CASES ---
+function renderCases(el) {
+  const c = CASES[caseIdx];
+  const answered = caseAnswered[caseIdx];
+  el.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div style="font-size:13px;color:#666">Кейс ${caseIdx+1} из ${CASES.length}</div>
+      <div style="display:flex;gap:8px">
+        <button onclick="if(caseIdx>0){caseIdx--;renderExamTab();}" style="background:none;border:1px solid #2a2a3e;color:#888;padding:6px 12px;border-radius:10px;font-size:12px;cursor:pointer">←</button>
+        <button onclick="if(caseIdx<CASES.length-1){caseIdx++;renderExamTab();}" style="background:none;border:1px solid #2a2a3e;color:#888;padding:6px 12px;border-radius:10px;font-size:12px;cursor:pointer">→</button>
+      </div>
+    </div>
+    <div class="quiz-card">
+      <div style="font-size:13px;font-weight:700;color:#8b7ff5;margin-bottom:12px">${esc(c.title)}</div>
+      <div class="case-facts"><strong>Факты дела</strong>${esc(c.facts)}</div>
+      <div class="quiz-q">${esc(c.q)}</div>
+      <div class="quiz-opts">
+        ${c.opts.map((opt,i) => {
+          let cls = 'quiz-opt';
+          if (answered !== null) {
+            cls += ' disabled';
+            if (i === c.ans) cls += ' correct';
+            else if (i === answered && i !== c.ans) cls += ' wrong';
+          }
+          return `<button class="${cls}" onclick="answerCase(${i})">${String.fromCharCode(65+i)}. ${esc(opt)}</button>`;
+        }).join('')}
+      </div>
+      ${answered !== null ? `
+        <div class="quiz-explanation">
+          <strong>${answered === c.ans ? '✓ Правильный анализ' : '✗ Не самый точный анализ'}</strong>
+          ${esc(c.exp_en)}
+          <em>${esc(c.exp_ru)}</em>
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
+function answerCase(i) {
+  if (caseAnswered[caseIdx] !== null) return;
+  caseAnswered[caseIdx] = i;
+  renderExamTab();
+}
+
+// --- TEMPLATES ---
+function renderTemplates(el) {
+  el.innerHTML = `
+    <div style="font-size:13px;color:#555;margin-bottom:18px;line-height:1.6">
+      Готовые юридические формулировки. Учите их наизусть — они нужны на практике каждый день.
+    </div>
+    ${TEMPLATES.map((t,i) => `
+      <div class="tpl-card">
+        <div class="tpl-title">${i+1}. ${esc(t.title)}</div>
+        <div class="tpl-when">Когда использовать: ${esc(t.when)}</div>
+        ${'speechSynthesis' in window ? `<button class="speak-btn" onclick="speak(${JSON.stringify(t.text)})">🔊 Слушать</button>` : ''}
+        <div class="tpl-text">${esc(t.text)}</div>
+        <div class="tpl-note">💡 ${esc(t.note)}</div>
+      </div>
+    `).join('')}
+  `;
+}
+
+// --- SPEAKING ---
+function renderSpeaking(el) {
+  el.innerHTML = `
+    <div style="font-size:13px;color:#555;margin-bottom:18px;line-height:1.6">
+      Нажмите ▶ чтобы услышать фразу. Повторяйте вслух 3–5 раз подряд. Это самый быстрый способ запомнить произношение.
+    </div>
+    ${SPEAKING.map((s,i) => `
+      <div class="spk-card">
+        <div class="spk-row">
+          <button class="spk-play" onclick="speak(${JSON.stringify(s.en)})">▶</button>
+          <div style="flex:1">
+            <div class="spk-en">${esc(s.en)}</div>
+          </div>
+        </div>
+        <div class="spk-ru">${esc(s.ru)}</div>
+        <div><span class="spk-tag">${esc(s.tag)}</span></div>
+      </div>
+    `).join('')}
+  `;
+}
+
+const renders = {
+  home: renderHome,
+  study: renderStudy,
+  sentences: renderSentences,
+  exam: renderExam,
+  stats: renderStats,
+  add: renderAdd
+};
+
+// Boot
+renderHome();
+</script>
+</body>
+</html>
